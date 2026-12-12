@@ -23,9 +23,7 @@ only 4 bridge edges. At every hop `k`, every node updates itself by
 **averaging itself with its neighbors** — the same rule as mean message
 passing with a self-loop.
 
-```
-h_v^(k+1) = ( h_v^(k) + Σ_{u∈N(v)} h_u^(k) ) / (1 + deg(v))
-```
+$$h_v^{(k+1)} = \frac{h_v^{(k)} + \sum_{u \in N(v)} h_u^{(k)}}{1 + \deg(v)}$$
 
 Repeating this rule produces two effects at once.
 
@@ -41,16 +39,14 @@ shown as a percentage of its k=0 value (plain statistical variance, not
 Fisher information — effectively the same quantity as the Dirichlet energy
 that GNN papers commonly use):
 
-```
-Var(k) = (1/N) Σ_v ‖h_v^(k) − mean(H^(k))‖²
-```
+$$\mathrm{Var}(k) = \frac{1}{N} \sum_v \left\| h_v^{(k)} - \mathrm{mean}(H^{(k)}) \right\|^2$$
 
 This variance splits exactly into a **within-cluster** and a
 **between-cluster** component (an ANOVA decomposition). Within-cluster
 differences disappear within a few hops, but since only a handful of bridge
 edges connect the clusters, between-cluster differences fade much more
 slowly — so on some graphs the clusters stay visibly distinct for quite a
-while even as hops keep accumulating. The update matrix `P = D⁻¹(A+I)` is an
+while even as hops keep accumulating. The update matrix $P = D^{-1}(A + I)$ is an
 aperiodic stochastic matrix on a connected graph, so by the Perron-Frobenius
 theorem every node's value converges to exactly the same number as k→∞ —
 only the *rate* of that convergence depends on the graph's spectral gap

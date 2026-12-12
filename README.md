@@ -58,38 +58,14 @@ only the *rate* of that convergence depends on the graph's spectral gap
 
 ## Features
 
-- **Dual-graph view**: the same graph shown twice, side by side, with no
-  mode switch — the left copy colors by feature value (over-smoothing) and
-  the right copy colors by reachability. The left graph encodes feature
-  magnitude purely as lightness within one blue hue (contrast-stretched
-  across the 10th-90th percentile of the k=0 values); the right graph shows,
-  in color and glow, how many hops it takes to reach each node from the
-  chosen source. Clicking a node in either graph changes the source node and
-  updates every chart below.
-- **Node aura (built into the reachability graph)**: around the source node,
-  nodes that just became reachable glow brightly (the frontier) while
-  already-settled nodes glow faintly. Beneath each graph, a per-node strip
-  shows the same information as a single row of cells — on the left, how much
-  the feature-value colors have blended together; on the right, how many
-  hops each node took to be reached (gray cells mean "not reached yet").
-- **Three curated presets, plus fully random graphs**: "Fast mixing",
-  "Typical", and "Slow mixing" are three hand-picked seeds (chosen by
-  surveying thousands of random graphs for how quickly diversity decays)
-  that reliably show three different qualitative stories. "Randomize" keeps
-  generating a fresh random graph on every click, exactly as before.
-- **Information diversity / reach-fraction charts**: these two curves, shown
-  side by side as k increases, make it easy to see when information has
-  fully reached the graph versus how much longer over-smoothing keeps
-  progressing after that. The k range runs from 0 to 180, far enough that
-  even the slowest-mixing random graph fully converges by the end.
-- **Log-scale toggle**: on a linear scale, anything under 1% looks like
-  zero; switching to log scale turns the ongoing exponential decay into a
-  straight line you can actually read.
-- **Within- vs. between-cluster variance chart**: splits the total variance
-  into its two components so you can directly compare how much faster
-  within-cluster differences fade compared to between-cluster ones.
-- Click any node in either graph to make it the source node, or hit
-  "Randomize" to try a new seed and see whether the same pattern holds.
-- Supports both light and dark mode.
+- Dual-graph view: feature-value color (over-smoothing) and reachability
+  color, side by side, always both visible. Click any node in either graph
+  to make it the source.
+- Node aura and per-node strips showing arrival order and blend progress.
+- Three curated presets (Fast mixing / Typical / Slow mixing) plus a
+  "Randomize" button for fully random graphs.
+- Information diversity and reach-fraction charts, with a log-scale toggle
+  and a within- vs. between-cluster variance breakdown.
+- Light and dark mode.
 
 Free to modify and reuse unless stated otherwise.

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hop Diffusion Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,440;9..144,560;9..144,650&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -176,6 +176,39 @@
     white-space: nowrap;
   }
   .ghost-btn:hover{ color: var(--ink); background: var(--accent-tint); }
+
+  .preset-control{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .preset-label{
+    font-size: 11px;
+    color: var(--muted);
+    font-family: "IBM Plex Mono", monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .preset-btn{
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .preset-btn:hover{ color: var(--ink); background: var(--accent-tint); }
+  .preset-btn.active{
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
 
   /* ---------- callout ---------- */
   .callout{
@@ -421,20 +454,27 @@
     <p class="eyebrow">Graph Neural Networks · Message Passing</p>
     <h1>Hop Diffusion Lab</h1>
     <p class="lede">
-      36개의 노드가 3개의 클러스터로 나뉘어 있고, 클러스터 사이는 몇 개의 다리(bridge) 엣지로만 연결돼 있습니다.
-      매 hop마다 각 노드는 <b>자기 자신과 이웃의 값을 평균</b>내어 갱신합니다 — GNN의 message passing과 같은 규칙입니다.
-      아래에서 k를 늘려가며 두 가지를 동시에 확인해 보세요: 정보가 <b>얼마나 멀리(reach)</b> 퍼지는지, 그리고 그 과정에서
-      서로 다른 값들이 <b>얼마나 비슷해지는지(over-smoothing)</b>.
+      36 nodes are split into 3 clusters, connected across clusters by only a handful of bridge edges.
+      At every hop, each node updates itself by <b>averaging its own value with its neighbors'</b> — the same
+      rule GNNs use for message passing. Turn up k below to watch two things happen at once: how far
+      information <b>reaches</b>, and how similar different values become along the way
+      (<b>over-smoothing</b>).
     </p>
   </header>
 
   <section class="controls-bar">
     <div class="k-control">
-      <button type="button" id="playBtn" aria-label="k 자동 재생">▶</button>
-      <input type="range" id="kSlider" min="0" max="30" value="0" step="1" aria-label="hop 수 k">
+      <button type="button" id="playBtn" aria-label="Auto-play k">▶</button>
+      <input type="range" id="kSlider" min="0" max="30" value="0" step="1" aria-label="number of hops k">
       <div class="k-readout"><span>k =</span> <span id="kValue" class="k-value mono">0</span></div>
     </div>
-    <button type="button" id="regenBtn" class="ghost-btn">↻ 새 그래프로 실험</button>
+    <div class="preset-control">
+      <span class="preset-label">Presets</span>
+      <button type="button" class="preset-btn" data-seed="1898">Fast mixing</button>
+      <button type="button" class="preset-btn" data-seed="180">Typical</button>
+      <button type="button" class="preset-btn" data-seed="1040">Slow mixing</button>
+    </div>
+    <button type="button" id="regenBtn" class="ghost-btn">↻ Randomize</button>
   </section>
 
   <div class="callout" id="callout" role="status" aria-live="polite"></div>
@@ -442,9 +482,9 @@
   <main class="dual-graph">
     <section class="graph-card" id="graphCard">
       <div class="graph-card-head">
-        <h2>특징값 색상 · Over-smoothing</h2>
+        <h2>Feature-value color · Over-smoothing</h2>
         <div class="legend" id="legend">
-          <span>값 낮음</span><span class="legend-bar" id="legendBar"></span><span>값 높음</span>
+          <span>Low value</span><span class="legend-bar" id="legendBar"></span><span>High value</span>
         </div>
       </div>
 
@@ -453,25 +493,25 @@
         <g id="nodesLayer"></g>
       </svg>
 
-      <p class="hover-info" id="hoverInfo">노드에 마우스를 올리면 값을 확인할 수 있어요. 점선 엣지는 클러스터를 잇는 다리(bridge)입니다.</p>
+      <p class="hover-info" id="hoverInfo">Hover a node to see its value. Dashed edges are the bridges connecting clusters.</p>
 
       <div class="value-strip-wrap">
-        <div class="value-strip-label">노드별 특징값 (클러스터 순서 · 항상 표시) — 색이 하나로 모일수록 정보가 뒤섞였다는 뜻입니다</div>
+        <div class="value-strip-label">Per-node feature value (cluster order, always shown) — the more the colors converge, the more information has blended together</div>
         <div class="value-strip" id="valueStrip"></div>
         <div class="cluster-ticks">
-          <span>cluster A</span><span>cluster B</span><span>cluster C</span>
+          <span>Cluster A</span><span>Cluster B</span><span>Cluster C</span>
         </div>
       </div>
     </section>
 
     <section class="graph-card" id="reachGraphCard">
       <div class="graph-card-head">
-        <h2>도달 범위 색상 · Reachability</h2>
+        <h2>Reach color · Reachability</h2>
         <div class="legend" id="reachLegend">
-          <span class="legend-swatch"></span><span>미도달</span><span class="legend-bar" id="reachLegendBar"></span><span>0 hop</span>
+          <span class="legend-swatch"></span><span>Unreached</span><span class="legend-bar" id="reachLegendBar"></span><span>0 hops</span>
         </div>
       </div>
-      <div class="legend" style="font-size:10.5px; margin-bottom:8px;"><span class="aura-dot aura-dot-front"></span>방금 도달(프런티어)<span class="aura-dot aura-dot-settled"></span>정착됨</div>
+      <div class="legend" style="font-size:10.5px; margin-bottom:8px;"><span class="aura-dot aura-dot-front"></span>Just arrived (frontier)<span class="aura-dot aura-dot-settled"></span>Settled</div>
 
       <svg id="reachGraphSvg" viewBox="0 0 640 440" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -484,14 +524,14 @@
         <g id="reachNodesLayer"></g>
       </svg>
 
-      <p class="hover-info" id="reachHoverInfo">노드를 클릭하면 시작 노드가 바뀌고, 그로부터 몇 hop 만에 도달하는지 색과 오라로 표시됩니다.</p>
+      <p class="hover-info" id="reachHoverInfo">Click a node to make it the source — color and glow show how many hops it takes to reach each node from there.</p>
       <p class="chart-readout" id="auraReadout"></p>
 
       <div class="value-strip-wrap">
-        <div class="value-strip-label">노드별 도달 시점 (클러스터 순서 · 항상 표시) — 색이 짙을수록 먼저 도달했고, 회색 칸은 아직 도달하지 못한 노드입니다</div>
+        <div class="value-strip-label">Per-node arrival time (cluster order, always shown) — darker means reached sooner; gray cells haven't been reached yet</div>
         <div class="value-strip" id="reachStrip"></div>
         <div class="cluster-ticks">
-          <span>cluster A</span><span>cluster B</span><span>cluster C</span>
+          <span>Cluster A</span><span>Cluster B</span><span>Cluster C</span>
         </div>
       </div>
     </section>
@@ -500,49 +540,49 @@
   <section class="results-grid">
     <div class="chart-card">
       <div class="graph-card-head" style="margin-bottom:2px;">
-        <h3 style="margin:0;">정보 다양성 유지율</h3>
-        <label class="log-toggle"><input type="checkbox" id="logScaleToggle"> 로그 스케일</label>
+        <h3 style="margin:0;">Information diversity retained</h3>
+        <label class="log-toggle"><input type="checkbox" id="logScaleToggle"> Log scale</label>
       </div>
       <svg class="chart" id="varChart" viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg"></svg>
       <p class="chart-readout" id="varReadout"></p>
-      <p class="chart-hint">그래프를 클릭하면 해당 k로 바로 이동합니다. 선형 스케일에서는 1% 이하가 거의 0처럼 보이는데, 로그 스케일로 보면 그 이후로도 계속 지수적으로 줄어드는 게 보여요.</p>
+      <p class="chart-hint">Click the chart to jump straight to that k. On a linear scale, anything under 1% looks like zero — switch to log scale to see it keep decaying exponentially.</p>
     </div>
 
     <div class="chart-card">
-      <h3 style="margin:0 0 2px;">클러스터 내부 vs 클러스터 간 분산</h3>
+      <h3 style="margin:0 0 2px;">Within- vs. between-cluster variance</h3>
       <div class="legend" style="margin-bottom:4px;">
-        <span class="legend-swatch" style="background:var(--series-within);"></span><span>클러스터 내부</span>
-        <span class="legend-swatch" style="background:var(--series-between); margin-left:8px;"></span><span>클러스터 간</span>
+        <span class="legend-swatch" style="background:var(--series-within);"></span><span>Within cluster</span>
+        <span class="legend-swatch" style="background:var(--series-between); margin-left:8px;"></span><span>Between clusters</span>
       </div>
       <svg class="chart" id="decompChart" viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg"></svg>
       <p class="chart-readout" id="decompReadout"></p>
-      <p class="chart-hint">클러스터 <b>내부</b> 차이는 몇 hop 만에 빠르게 사라지지만, 클러스터 <b>간</b> 차이는 다리 엣지가 적어서 훨씬 천천히 사라집니다 — 결국 k→∞에서는 둘 다 0으로 수렴합니다.</p>
+      <p class="chart-hint">Within-cluster differences vanish within a few hops, but between-cluster differences fade much more slowly since only a few bridge edges connect the clusters — both eventually converge to 0 as k → ∞.</p>
     </div>
 
     <div class="chart-card">
-      <h3>선택 노드 기준 도달 비율</h3>
+      <h3>Reach fraction from the selected node</h3>
       <svg class="chart" id="reachChart" viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg"></svg>
       <p class="chart-readout" id="reachReadout"></p>
-      <p class="chart-hint" id="reachHint">위쪽 두 그래프나 오라 패널의 노드를 클릭하면 시작 노드를 바꿀 수 있습니다.</p>
+      <p class="chart-hint" id="reachHint">Click a node in either graph above to change the source node.</p>
     </div>
 
     <details class="formula-details">
-      <summary>수식 보기</summary>
+      <summary>Show the math</summary>
       <div class="formula-body">
-        <p>모든 노드는 매 hop마다 자기 자신과 이웃의 값을 평균 내어 갱신합니다 (self-loop가 있는 평균 message passing):</p>
+        <p>Every node updates each hop by averaging itself with its neighbors (mean message passing with a self-loop):</p>
         <span class="eq">h_v^(k+1) = ( h_v^(k) + Σ_{u∈N(v)} h_u^(k) ) / (1 + deg(v))</span>
-        <p>이 규칙을 k번 반복하면 h_v^(k)는 v로부터 <b class="mono">k-hop 이내</b>에 있는 모든 노드의 초기값에 의해서만 결정됩니다 — 이것이 "reach" 곡선입니다.</p>
-        <p>"정보 다양성"은 8차원 특징 벡터 전체의 <b>분산</b>입니다 (Fisher information이 아니라 단순 통계 분산):</p>
+        <p>Repeat this rule k times and h_v^(k) is determined only by the initial values of nodes within <b class="mono">k hops</b> of v — that's the "reach" curve.</p>
+        <p>"Information diversity" is the <b>variance</b> of the full 8-dimensional feature vectors (plain statistical variance, not Fisher information):</p>
         <span class="eq">Var(k) = (1/N) Σ_v ‖h_v^(k) − mean(H^(k))‖²</span>
-        <p>노드 벡터들이 평균에서 얼마나 퍼져 있는지를 재는 값으로, GNN 논문에서 over-smoothing을 정량화할 때 쓰는 Dirichlet energy(그래프 라플라시안 이차형식)와 사실상 같은 양입니다. 그래프에 self-loop가 없다면 Var(k)는 정확히 Dirichlet energy와 일치합니다. 화면에는 k=0 값 대비 백분율 <span class="mono">Var(k)/Var(0)×100%</span>로 표시해서, 100%(완전히 구별됨)에서 시작해 0%(전부 동일)로 줄어드는 정도를 직관적으로 보여줍니다.</p>
-        <p>이 갱신 규칙의 계수 행렬 P = D⁻¹(A+I)는 self-loop 덕분에 비주기적(aperiodic)인, 연결된 그래프 위의 확률 행렬(각 행의 합이 1)입니다. Perron-Frobenius 정리에 따라 P^k는 k→∞일 때 모든 행이 같은 극한 벡터(그래프 연결 구조로 가중된 정상분포)로 수렴하는 행렬로 수렴합니다 — 즉 <b>그래프가 하나로 연결되어 있는 한, 몇 개의 다리로만 이어져 있어도 결국 모든 노드의 값은 정확히 하나로 수렴합니다.</b> 클러스터 간 차이도 예외가 아니에요.</p>
-        <p>다만 수렴 <b>속도</b>는 모드마다 다릅니다. P의 고유값 중 1이 아닌 것들은 모두 절댓값이 1보다 작은데, 클러스터 내부처럼 조밀하게 연결된 구조에 대응하는 고유값은 1에서 멀어 빠르게 감쇠하고, "어느 클러스터에 속하는가" 같은 저주파 구조는 클러스터 사이를 잇는 다리가 적을수록(그래프 컷이 작을수록) 그 고유값이 1에 매우 가까워져 훨씬 느리게 감쇠합니다. 그래서 클러스터 내부 분산은 몇 hop 만에 사라지는데, 클러스터 간 분산은 수십~수백 hop이 지나야 눈에 띄게 사라지는 것처럼 보이는 겁니다 — "클러스터 내부 vs 클러스터 간 분산" 차트가 이 두 속도 차이를 직접 보여줍니다. 화면의 k 최대값(<span class="mono">180</span>)은 이 데모에서 등장하는 대부분의 랜덤 그래프가 두 곡선 모두 0.01% 이하로 떨어지는 지점까지 잡은 값입니다.</p>
+        <p>It measures how spread out the node vectors are from their mean — essentially the same quantity as the Dirichlet energy (a graph-Laplacian quadratic form) that GNN papers use to quantify over-smoothing. Without self-loops, Var(k) matches the Dirichlet energy exactly. The screen shows it as a percentage of the k=0 value, <span class="mono">Var(k)/Var(0)×100%</span>, so it's intuitive to watch it shrink from 100% (fully distinct) toward 0% (all identical).</p>
+        <p>The update's coefficient matrix P = D⁻¹(A+I) is, thanks to the self-loop, an aperiodic stochastic matrix (its rows sum to 1) on a connected graph. By the Perron-Frobenius theorem, P^k converges as k→∞ to a matrix whose rows are all the same limiting vector (a stationary distribution weighted by the graph's connectivity) — in other words, <b>as long as the graph stays connected, even with just a few bridges, every node's value eventually converges to exactly the same number.</b> Between-cluster differences are no exception.</p>
+        <p>The <b>rate</b> of convergence, though, differs by mode. Among P's eigenvalues, every one besides 1 has magnitude less than 1 — but eigenvalues tied to densely connected structure, like within a cluster, sit far from 1 and decay quickly, while low-frequency structure like "which cluster am I in" has an eigenvalue that sits very close to 1 whenever only a few bridges connect the clusters (a small graph cut), and so decays much more slowly. That's why within-cluster variance disappears within a few hops while between-cluster variance can take tens or hundreds of hops to visibly fade — the "within- vs. between-cluster variance" chart shows that gap in decay rates directly. The k range shown here (up to <span class="mono">180</span>) was picked so that both curves drop below 0.01% for nearly every random graph this demo generates.</p>
       </div>
     </details>
   </section>
 
   <footer class="foot-note">
-    노드 36개 · 3개 클러스터(각 12개) · 클러스터 간 다리 엣지 4개 · 노드 특징 벡터 차원 8 · 색상은 특징 벡터를 하나의 스칼라로 투영해 파란색 한 톤의 명도로만 표현합니다 (색상=값의 크기, 위치=클러스터 정체성). 초기(k=0) 값의 <b class="mono" style="color:var(--ink); font-weight:600;">10~90 백분위 구간</b>을 색상의 최소~최대로 삼아 대비를 강조했고, 이 구간을 벗어나는 극단값은 양 끝 색으로 고정됩니다 (정확한 값은 노드에 마우스를 올리면 확인 가능). "새 그래프로 실험"을 눌러 시드를 바꿔가며 같은 현상이 반복되는지 확인해 보세요.
+    36 nodes · 3 clusters (12 each) · 4 bridge edges between clusters · 8-dimensional node feature vectors · color projects the feature vector down to a single scalar and shows it purely as lightness within one blue hue (color = magnitude, position = cluster identity). The color scale is stretched across the <b class="mono" style="color:var(--ink); font-weight:600;">10th–90th percentile</b> of the initial (k=0) values rather than the raw min/max, so outliers beyond that range simply clamp to the end colors (hover a node for its exact value). Try a preset above, or hit "Randomize" to try a new seed and see whether the same pattern holds.
   </footer>
 </div>
 
@@ -986,9 +1026,9 @@
     }
 
     const unreachedCount = N - frontierCount - settledCount;
-    auraReadout.innerHTML = 'k=<span class="mono">' + k + '</span> — 방금 도달(프런티어) <span class="mono">' + frontierCount +
-      '</span>개, 정착된 노드 <span class="mono">' + settledCount + '</span>개, 미도달 <span class="mono">' + unreachedCount + '</span>개.' +
-      (k >= diameter ? ' k가 지름(' + diameter + ')을 넘어서면 오라가 그래프 전체를 옅게 덮은 채로 유지됩니다.' : '');
+    auraReadout.innerHTML = 'k=<span class="mono">' + k + '</span> — <span class="mono">' + frontierCount +
+      '</span> just arrived (frontier), <span class="mono">' + settledCount + '</span> settled, <span class="mono">' + unreachedCount + '</span> not yet reached.' +
+      (k >= diameter ? ' Once k passes the diameter (' + diameter + '), the glow stays as a faint wash over the whole graph.' : '');
   }
 
   function showHoverValue(i){
@@ -996,15 +1036,15 @@
     const v0 = world.scalarStates[0][i];
     const vk = world.scalarStates[k][i];
     hoverInfo.textContent = 'Node #' + i + ' · cluster ' + cname +
-      ' — 초기값 ' + v0.toFixed(2) + ' → k=' + k + ' 값 ' + vk.toFixed(2);
+      ' — initial value ' + v0.toFixed(2) + ' → value at k=' + k + ' is ' + vk.toFixed(2);
   }
 
   function showHoverReach(i){
     const cname = CLUSTER_NAMES[world.clusterOf[i]];
     const d = dist[i];
     reachHoverInfo.textContent = 'Node #' + i + ' · cluster ' + cname +
-      ' — 시작 노드로부터 ' + (isFinite(d) ? d + ' hop' : '연결 안 됨') +
-      (i === sourceNode ? ' (시작 노드)' : '');
+      ' — ' + (isFinite(d) ? d + ' hop' + (d === 1 ? '' : 's') + ' from the source' : 'not connected') +
+      (i === sourceNode ? ' (source node)' : '');
   }
 
   function renderGraphColors(){
@@ -1069,11 +1109,11 @@
       cell.className = 'cell';
       if (!isFinite(d) || d > k){
         cell.style.background = 'var(--unreached)';
-        cell.title = 'Node #' + i + ' — 아직 도달하지 못함';
+        cell.title = 'Node #' + i + ' — not reached yet';
       } else {
         const t = diameter > 0 ? 1 - (d / diameter) : 1;
         cell.style.background = seqColor(clamp(t, 0.12, 1));
-        cell.title = 'Node #' + i + ' — ' + d + ' hop에 도달' + (i === sourceNode ? ' (시작 노드)' : '');
+        cell.title = 'Node #' + i + ' — reached at ' + d + ' hop' + (d === 1 ? '' : 's') + (i === sourceNode ? ' (source node)' : '');
       }
       reachStrip.appendChild(cell);
     }
@@ -1139,7 +1179,7 @@
       rlabel.setAttribute('x', xAt(refK)); rlabel.setAttribute('y', padT - 2);
       rlabel.setAttribute('text-anchor', refK > K_MAX*0.7 ? 'end' : 'start');
       rlabel.setAttribute('class','chart-axis-label');
-      rlabel.textContent = 'k=' + refK + ' 전체 도달';
+      rlabel.textContent = 'k=' + refK + ' — fully reached';
       svg.appendChild(rlabel);
     }
 
@@ -1163,7 +1203,7 @@
     xlabel.setAttribute('x', W/2); xlabel.setAttribute('y', H-6);
     xlabel.setAttribute('text-anchor','middle');
     xlabel.setAttribute('class','chart-axis-label');
-    xlabel.textContent = 'hop 수 k (0 → ' + K_MAX + ')';
+    xlabel.textContent = 'hops k (0 → ' + K_MAX + ')';
     svg.appendChild(xlabel);
 
     // marker
@@ -1225,7 +1265,7 @@
     xlabel.setAttribute('x', W/2); xlabel.setAttribute('y', H-6);
     xlabel.setAttribute('text-anchor','middle');
     xlabel.setAttribute('class','chart-axis-label');
-    xlabel.textContent = 'hop 수 k (0 → ' + K_MAX + ')';
+    xlabel.textContent = 'hops k (0 → ' + K_MAX + ')';
     svg.appendChild(xlabel);
 
     const mline = document.createElementNS(svgNS,'line');
@@ -1291,23 +1331,23 @@
     const reachPct = reachFrac[k];
 
     let smoothNote;
-    if (k === 0) smoothNote = '아직 이웃 정보를 섞지 않은 초기 상태 — 3개 클러스터의 값이 뚜렷이 구분됩니다.';
-    else if (varPct > 55) smoothNote = '클러스터별 값 차이가 아직 꽤 남아 있습니다.';
-    else if (varPct > 20) smoothNote = '클러스터 간 정보가 섞이면서 값의 차이가 눈에 띄게 줄고 있습니다.';
-    else if (varPct > 0.05) smoothNote = '대부분의 노드가 거의 같은 값으로 수렴했습니다 — over-smoothing이 심하게 진행된 상태입니다.';
-    else smoothNote = '사실상 완전히 하나의 값으로 수렴했습니다 (k→∞ 극한에 가까운 상태).';
+    if (k === 0) smoothNote = 'Still the initial state before any neighbor mixing — the three clusters are clearly distinct.';
+    else if (varPct > 55) smoothNote = 'Cluster-to-cluster differences are still fairly strong.';
+    else if (varPct > 20) smoothNote = 'Information is blending across clusters and the differences are shrinking noticeably.';
+    else if (varPct > 0.05) smoothNote = 'Almost every node has converged to nearly the same value — over-smoothing has set in hard.';
+    else smoothNote = 'Effectively everything has converged to a single value (close to the k→∞ limit).';
 
     let reachNote;
-    if (k >= diameter) reachNote = '선택 노드 기준으로는 이미 그래프 전체에 도달했습니다.';
-    else reachNote = '선택 노드 기준 전부 도달하려면 ' + (diameter - k) + ' hop 더 필요합니다 (지름 = ' + diameter + ').';
+    if (k >= diameter) reachNote = 'From the selected node, information has already reached the whole graph.';
+    else reachNote = (diameter - k) + ' more hop' + ((diameter - k) === 1 ? '' : 's') + ' needed to reach everyone from the selected node (diameter = ' + diameter + ').';
 
-    callout.innerHTML = '<span class="k-tag mono">k=' + k + '</span> · 정보 다양성 <span class="k-tag mono">' + formatPct(varPct) + '%</span> 남음, 도달 <span class="k-tag mono">' + reachedCount + '/' + N + '</span> (' + reachPct.toFixed(0) + '%). ' + smoothNote + ' ' + reachNote;
+    callout.innerHTML = '<span class="k-tag mono">k=' + k + '</span> · <span class="k-tag mono">' + formatPct(varPct) + '%</span> of diversity remains, <span class="k-tag mono">' + reachedCount + '/' + N + '</span> reached (' + reachPct.toFixed(0) + '%). ' + smoothNote + ' ' + reachNote;
 
-    varReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → 다양성 <span class="mono">' + formatPct(varPct) + '%</span> 남음' +
-      (k===0 ? ' (기준점, 100%)' : '') + '. k=' + K_MAX + '에서는 <span class="mono">' + formatPct(world.varianceRel[K_MAX]) + '%</span>까지 떨어집니다.';
-    reachReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → <span class="mono">' + reachedCount + '/' + N + '</span> 노드 도달 (' + reachPct.toFixed(0) + '%). 이 시작 노드의 지름은 <span class="mono">' + diameter + ' hop</span>입니다.';
-    decompReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → 클러스터 내부 <span class="mono">' + formatPct(withinPct) + '%</span>, 클러스터 간 <span class="mono">' + formatPct(betweenPct) + '%</span> 남음' +
-      (betweenPct > withinPct * 1.5 ? ' — 클러스터 간 차이가 훨씬 천천히 사라지고 있습니다.' : (k===0 ? '' : ' — 이제 거의 같은 속도로 사라지고 있습니다.'));
+    varReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → <span class="mono">' + formatPct(varPct) + '%</span> of diversity remains' +
+      (k===0 ? ' (baseline, 100%)' : '') + '. By k=' + K_MAX + ' it drops to <span class="mono">' + formatPct(world.varianceRel[K_MAX]) + '%</span>.';
+    reachReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → <span class="mono">' + reachedCount + '/' + N + '</span> nodes reached (' + reachPct.toFixed(0) + '%). This source node\'s eccentricity (diameter) is <span class="mono">' + diameter + ' hops</span>.';
+    decompReadout.innerHTML = 'k=<span class="mono">' + k + '</span> → within-cluster <span class="mono">' + formatPct(withinPct) + '%</span>, between-cluster <span class="mono">' + formatPct(betweenPct) + '%</span> remain' +
+      (betweenPct > withinPct * 1.5 ? ' — between-cluster differences are fading much more slowly.' : (k===0 ? '' : ' — both are now fading at roughly the same rate.'));
   }
 
   // ---------------- top-level render ----------------
@@ -1341,21 +1381,38 @@
   function startPlay(){
     playing = true;
     playBtn.textContent = '❚❚';
-    playBtn.setAttribute('aria-label', '일시정지');
+    playBtn.setAttribute('aria-label', 'Pause');
     if (k >= K_MAX) k = 0;
     playTimer = setInterval(stepPlay, PLAY_INTERVAL_MS);
   }
   function stopPlay(){
     playing = false;
     playBtn.textContent = '▶';
-    playBtn.setAttribute('aria-label', 'k 자동 재생');
+    playBtn.setAttribute('aria-label', 'Auto-play k');
     if (playTimer){ clearInterval(playTimer); playTimer = null; }
   }
   playBtn.addEventListener('click', () => { playing ? stopPlay() : startPlay(); });
 
-  regenBtn.addEventListener('click', () => {
+  // ---------------- presets (curated seeds) + randomize ----------------
+  // The three presets below were picked by surveying thousands of random
+  // seeds for how fast the "information diversity" curve decays, so they
+  // reliably show three distinct qualitative stories without needing to
+  // hunt for a good seed with "Randomize".
+  const PRESETS = [
+    { seed: 1898, label: 'Fast mixing' },  // small diameter, clusters blend together quickly
+    { seed: 180,  label: 'Typical' },      // a middling, representative case
+    { seed: 1040, label: 'Slow mixing' },  // between-cluster differences linger far longer than within-cluster ones
+  ];
+
+  function updatePresetActiveState(){
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.seed) === world.seed);
+    });
+  }
+
+  function loadWorld(seed){
     stopPlay();
-    world = buildWorld(Math.floor(Math.random()*2147483647));
+    world = buildWorld(seed);
     k = 0;
     sourceNode = 0;
     recomputeReach();
@@ -1363,6 +1420,15 @@
     buildReachGraphDom();
     rebuildCharts();
     renderAll();
+    updatePresetActiveState();
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => loadWorld(Number(btn.dataset.seed)));
+  });
+
+  regenBtn.addEventListener('click', () => {
+    loadWorld(Math.floor(Math.random()*2147483647));
   });
 
   logScaleToggle.addEventListener('change', () => {
@@ -1388,6 +1454,7 @@
   buildReachGraphDom();
   rebuildCharts();
   renderAll();
+  updatePresetActiveState();
 })();
 </script>
 
